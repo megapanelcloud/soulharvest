@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+- Placeholder values in the scythe's name and lore are shown as written: a value can no longer add
+  MiniMessage formatting. Values are cut after 256 characters.
+- A crop whose chunk is unloaded before it is replanted stays empty without an error in the log. No
+  seed is taken.
+- README: replanting fires no block place event, a full inventory with SoulEco's Telekinesis leaves
+  the spot empty, and the `.soul` file goes into `plugins/` without unpacking.
+
 ## 1.0.0
 
 First release, a port of Scythe for Soulshale `0.1.0-beta.39` and newer.

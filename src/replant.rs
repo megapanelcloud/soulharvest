@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use soulshale_plugin::{
-    BlockPos, Ctx, ItemStack, Key, Owner, Result, Uuid, WorldHandle, abi, scheduler,
+    BlockPos, BlockState, Ctx, ErrorCode, ItemStack, Key, Owner, Result, Uuid, WorldHandle, abi,
+    scheduler,
 };
 
 use crate::config::Settings;
@@ -52,8 +53,12 @@ fn plant(
     let level = ctx.world(world);
     let young = plan.crop;
     let (below, support) = young.support(pos);
-    // Somebody may have built or poured something here by now, or trampled the farmland.
-    if !table.is_air(level.block(pos)?) || !table.holds(support, level.block(below)?) {
+    // Somebody may have built or poured something here by now, or trampled the farmland. A
+    // chunk that was unloaded in the meantime is left alone as well, before a seed is taken.
+    let (Some(at), Some(holder)) = (loaded(level.block(pos))?, loaded(level.block(below))?) else {
+        return Ok(false);
+    };
+    if !table.is_air(at) || !table.holds(support, holder) {
         return Ok(false);
     }
     let player = Uuid::from_u128(plan.player);
@@ -98,6 +103,15 @@ fn plant(
         tool::wear(ctx, world, player, creative)?;
     }
     Ok(true)
+}
+
+/// The block state that was read, or `None` where the chunk is not loaded.
+fn loaded(read: Result<BlockState>) -> Result<Option<BlockState>> {
+    match read {
+        Ok(state) => Ok(Some(state)),
+        Err(e) if e.code() == ErrorCode::NotLoaded => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// Takes one plain seed from the items the break dropped, as far as they still lie there.
@@ -152,4 +166,17 @@ fn give_back(ctx: &Ctx<'_>, world: WorldHandle, pos: BlockPos, young: Young) -> 
     ctx.world(world)
         .spawn(item, feedback::center(pos), 0.0, 0.0, &nbt)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unloaded_chunk_is_no_error() {
+        let read = |code: ErrorCode| loaded(Err(code.into()));
+        assert!(matches!(read(ErrorCode::NotLoaded), Ok(None)));
+        assert!(read(ErrorCode::WrongOwner).is_err());
+        assert!(matches!(loaded(Ok(BlockState(1))), Ok(Some(BlockState(1)))));
+    }
 }

@@ -37,7 +37,10 @@ be added in the config.
 - **Plugins that collect drops.** When another plugin takes the drops away (SoulEco's
   Telekinesis, an auto pickup), the seed comes from the inventory. A plugin that holds drops back
   for a while, such as soulshale-veinminer with `mergeItemDrops`, leaves a crop unplanted if the
-  inventory has no seed for it.
+  inventory has no seed for it. So does SoulEco's Telekinesis with a full inventory: the spot
+  stays empty.
+- **Protection and logging.** Replanting asks the server's protection service, but fires no block
+  place event. Plugins that only listen to events can neither prevent nor log the new crop.
 - **Stop, crash or reload between break and replant.** The seed is taken only when the crop is
   planted: at worst the spot stays empty, and no seed is lost.
 - **The item in your hand** is not used by a harvest click: no pearl is thrown, nothing is eaten
@@ -46,8 +49,8 @@ be added in the config.
 ## Installation
 
 1. You need Soulshale `0.1.0-beta.39` or newer.
-2. Unpack `soulharvest-<version>.soul` into `plugins/soulharvest/`, or install it with your panel.
-   It holds the library for x86-64 Linux; other platforms build from source.
+2. Put `soulharvest-<version>.soul` into `plugins/` as it is, without unpacking it, or install it
+   with your panel. It holds the library for x86-64 Linux; other platforms build from source.
 3. Restart the server. Change `plugins/soulharvest/config.toml` if you like and run
    `/soulharvest reload`.
 
@@ -95,7 +98,7 @@ that asks the server.
 |---|---|---|
 | `%soulharvest_toggle%` | Whether the player's harvesting is on | `on` |
 | `%soulharvest_cooldown%` | Seconds until the player may take another scythe | `0` |
-| `%soulharvest_version%` | The plugin's version | `1.0.0` |
+| `%soulharvest_version%` | The plugin's version | `1.0.1` |
 
 ## Differences from Scythe
 

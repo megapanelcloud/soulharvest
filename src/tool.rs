@@ -8,6 +8,7 @@ use soulshale_plugin::{
 
 use crate::config::Settings;
 use crate::logic::rules::{Held, is_tool, may_wear};
+use crate::logic::text::resolve;
 
 const MAIN_HAND: &str = "weapon.mainhand";
 const MARK: &str = "soulharvest:scythe";
@@ -104,9 +105,12 @@ pub fn wear(ctx: &Ctx<'_>, world: WorldHandle, player: Uuid, creative: bool) -> 
 pub fn scythe(settings: &Settings, player: Uuid) -> Result<ItemStack> {
     let custom = &settings.tools.custom_item;
     let text = |markup: &str| {
-        let resolved = services::resolve_placeholders(Some(player), markup)
-            .unwrap_or_else(|_| markup.to_owned());
-        Text::mini(&resolved)
+        // One placeholder at a time: a value must not be read as a part of the markup.
+        Text::mini(&resolve(markup, |written| {
+            services::resolve_placeholders(Some(player), written)
+                .ok()
+                .filter(|value| value != written)
+        }))
     };
     let mut meta = ItemMeta::new()
         .name(text(&custom.name))
