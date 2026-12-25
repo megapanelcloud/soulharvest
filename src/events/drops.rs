@@ -1,50 +1,21 @@
-//! Keeps one seed back from the drops of a crop that will be planted again.
+//! Follows the items a crop that will be planted again dropped: its seed is taken from them
+//! when it is planted. The drops themselves are left alone, so plugins that collect or move
+//! them see all of them.
 
-use std::sync::Arc;
-
-use soulshale_plugin::event::BlockDropEvent;
-use soulshale_plugin::{Ctx, ItemStack, Key, Result, abi};
+use soulshale_plugin::BlockState;
+use soulshale_plugin::event::{BlockDropEvent, MergeEvent};
 
 use crate::state::{State, lock, spot};
 
-pub fn keep_seed(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut BlockDropEvent<'_>) -> Result<()> {
-    let player = e.player();
-    let at = spot(e.world(), e.pos());
-    let Some((plan, young)) = lock(&state.plans).unpaid(at, player.to_u128()) else {
-        return Ok(());
-    };
-    if !state.settings().auto_replant.require_seeds
-        || ctx.player(player).game_mode()? == i64::from(abi::game_mode::CREATIVE)
-    {
-        return Ok(());
+pub fn remember(state: &State, e: &BlockDropEvent<'_>) {
+    if state.table().ripe(BlockState(e.state())).is_none() {
+        return;
     }
-    let Some(seed) = state.table().seed(young.crop) else {
-        return Ok(());
-    };
-    if let Some(rest) = without_one(e, seed)? {
-        let handles: Vec<abi::ItemStack> = rest.iter().map(ItemStack::handle).collect();
-        e.set_drops(&handles);
-        lock(&state.plans).pay(plan);
-    }
-    Ok(())
+    let items = e.entities().iter().map(|id| id.to_u128()).collect();
+    lock(&state.plans).dropped(spot(e.world(), e.pos()), e.player().to_u128(), items);
 }
 
-/// The drops less one plain seed; `None` when there is none among them.
-fn without_one(e: &BlockDropEvent<'_>, seed: Key) -> Result<Option<Vec<ItemStack>>> {
-    let plain = ItemStack::new(seed, 1)?;
-    let mut rest = Vec::new();
-    let mut taken = false;
-    for drop in e.drops() {
-        let stack = drop.to_owned()?;
-        if !taken && !stack.is_empty() && stack.same(&plain)? {
-            taken = true;
-            let left = stack.count()?.saturating_sub(1);
-            if left == 0 {
-                continue;
-            }
-            stack.set_count(left)?;
-        }
-        rest.push(stack);
-    }
-    Ok(taken.then_some(rest))
+/// One item stack goes into another: what was in the first may now lie in the second.
+pub fn follow(state: &State, e: &MergeEvent<'_>) {
+    lock(&state.plans).merged(e.entity().to_u128(), e.target().to_u128());
 }

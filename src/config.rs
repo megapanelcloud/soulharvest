@@ -105,6 +105,9 @@ pub struct Settings {
     pub sounds: Sounds,
     pub particles: Particles,
     pub colors: Colors,
+    /// What the file sets that no setting is called, as dotted paths.
+    #[serde(skip)]
+    pub unknown_keys: Vec<String>,
 }
 
 impl Default for Harvest {
@@ -220,6 +223,7 @@ impl Default for Settings {
             sounds: Sounds::default(),
             particles: Particles::default(),
             colors: Colors::default(),
+            unknown_keys: Vec::new(),
         }
     }
 }
@@ -236,10 +240,14 @@ impl Settings {
             format!("line {line}: {}", e.message())
         })?;
         settings.limit();
+        settings.unknown_keys = unknown_keys(text);
         Ok(settings)
     }
 
     fn limit(&mut self) {
+        // The game counts durability in an i32.
+        let durability = &mut self.tools.custom_item.max_durability;
+        *durability = (*durability).min(i32::MAX.unsigned_abs());
         let delay = &mut self.auto_replant.delay_ticks;
         *delay = (*delay).clamp(1, MAX_DELAY);
         self.sounds.volume = finite(self.sounds.volume).clamp(0.0, 2.0);
@@ -266,6 +274,27 @@ impl Settings {
             }
         }
         (crops, unknown)
+    }
+}
+
+/// The keys of `text` that the shipped config, which names every setting, does not have.
+fn unknown_keys(text: &str) -> Vec<String> {
+    let mut unknown = Vec::new();
+    if let (Ok(given), Ok(known)) = (text.parse(), DEFAULTS.parse()) {
+        compare(&given, &known, "", &mut unknown);
+    }
+    unknown
+}
+
+fn compare(given: &toml::Table, known: &toml::Table, path: &str, unknown: &mut Vec<String>) {
+    for (key, value) in given {
+        match (value, known.get(key)) {
+            (_, None) => unknown.push(format!("{path}{key}")),
+            (toml::Value::Table(given), Some(toml::Value::Table(known))) => {
+                compare(given, known, &format!("{path}{key}."), unknown);
+            }
+            _ => {}
+        }
     }
 }
 
@@ -299,6 +328,19 @@ mod tests {
         assert!((settings.sounds.pitch - 1.0).abs() < f32::EPSILON);
         assert_eq!(settings.particles.harvest.count, 200);
         assert!(settings.particles.harvest.spread.abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn unknown_keys_are_named_and_durability_is_bounded() {
+        let text = "require-seed = false\n[auto-replant]\nrequire-seed = false\n\
+                    [tools.custom-item]\nmax-durability = 4000000000\n";
+        let settings = Settings::parse(text).unwrap();
+        assert_eq!(
+            settings.unknown_keys,
+            ["auto-replant.require-seed", "require-seed"]
+        );
+        assert_eq!(settings.tools.custom_item.max_durability, 2_147_483_647);
+        assert!(Settings::parse(DEFAULTS).unwrap().unknown_keys.is_empty());
     }
 
     #[test]

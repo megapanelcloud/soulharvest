@@ -35,6 +35,29 @@ pub fn color(settings: &Settings, tone: Tone) -> TextColor {
     TextColor::parse(name).unwrap_or(TextColor::WHITE)
 }
 
+/// Says which colors and which language of the settings mean nothing.
+pub fn check(settings: &Settings) {
+    let colors = &settings.colors;
+    for (key, name) in [
+        ("accent", &colors.accent),
+        ("text", &colors.text),
+        ("value", &colors.value),
+        ("good", &colors.good),
+        ("bad", &colors.bad),
+    ] {
+        if TextColor::parse(name).is_none() {
+            soulshale_plugin::warn!("colors.{key}: {name} is no color; white is used");
+        }
+    }
+    // The server answers a language nobody ships with the English text. Owners can add files to
+    // the plugin's lang folder, so the server is asked.
+    let text = |locale: &str| translations::pattern("soulharvest.reload.done", locale).ok();
+    let language = &settings.language;
+    if !language.starts_with("en") && text(language) == text("en_us") {
+        soulshale_plugin::warn!("language: there are no texts for {language}; English is used");
+    }
+}
+
 /// A value inside a message.
 pub fn value(settings: &Settings, text: impl Into<String>) -> Component {
     Component::text(text).color(color(settings, Tone::Value))

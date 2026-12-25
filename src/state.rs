@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use soulshale_plugin::{BlockPos, Ctx, Result, Uuid, WorldHandle};
 
@@ -14,12 +14,17 @@ use crate::table::{Table, Young};
 /// How long a player is not told the same thing again.
 const HINT_PAUSE_SECONDS: u64 = 5;
 
+/// How long after a harvest click the use of the item that comes with it is expected.
+const CLICK_USE: Duration = Duration::from_millis(250);
+
 /// A player who is online.
 #[derive(Clone, Copy, Debug, Default)]
 struct Profile {
     /// `None` until read from the player.
     saved: Option<Saved>,
     hinted: Option<Instant>,
+    /// When a click of the player was last taken for a harvest.
+    clicked: Option<Instant>,
 }
 
 #[derive(Debug, Default)]
@@ -129,6 +134,22 @@ impl State {
             profile.hinted = Some(Instant::now());
         }
         due
+    }
+
+    /// A click of the player was taken for a harvest.
+    pub fn click_taken(&self, player: Uuid) {
+        lock(&self.players)
+            .entry(player.to_u128())
+            .or_default()
+            .clicked = Some(Instant::now());
+    }
+
+    /// Whether a click of the player was taken just now.
+    pub fn took_click(&self, player: Uuid) -> bool {
+        lock(&self.players)
+            .get(&player.to_u128())
+            .and_then(|p| p.clicked)
+            .is_some_and(|at| at.elapsed() < CLICK_USE)
     }
 
     /// Drops what was read of a player.

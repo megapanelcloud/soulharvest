@@ -2,12 +2,15 @@
 
 mod item;
 
+use std::sync::Arc;
+
 use soulshale_plugin::{
-    ArgType, ClickEvent, Command, Component, Concurrent, Ctx, HoverEvent, Invocation, Load, Result,
-    Sender, Text,
+    ArgType, ClickEvent, Command, Component, Concurrent, Ctx, HoverEvent, Invocation, Load, Owner,
+    Result, Sender, Text, scheduler,
 };
 
 use crate::SoulHarvest;
+use crate::config::Settings;
 use crate::permissions as node;
 use crate::state::State;
 use crate::texts::{self, Tone, line, sentence};
@@ -34,7 +37,7 @@ fn root(name: &str) -> Tree {
         .then(
             Command::literal("reload")
                 .requires(node::RELOAD)
-                .executes(|p: &SoulHarvest, _, inv| done(reload(&p.0, inv))),
+                .executes(|p: &SoulHarvest, _, inv| done(reload(&p.0, inv.sender()))),
         )
         .then(item_command("item"))
 }
@@ -122,16 +125,37 @@ fn toggle(state: &State, ctx: &Ctx<'_>, inv: &Invocation<'_>) -> Result<()> {
     reply(state, inv, tone, key, &[])
 }
 
-fn reload(state: &State, inv: &Invocation<'_>) -> Result<()> {
-    let applied = crate::read_settings().and_then(|settings| {
+/// Reads the file in the background, then takes the settings and answers.
+fn reload(state: &Arc<State>, sender: Sender) -> Result<()> {
+    let state = Arc::clone(state);
+    scheduler::run_async(move || {
+        let read = crate::read_settings();
+        let applied = scheduler::run_on(Owner::Global, 0, move |_| {
+            apply(&state, read, sender);
+            Ok(())
+        });
+        if let Err(e) = applied {
+            soulshale_plugin::error!("the settings cannot be taken: {e}");
+        }
+    })?;
+    Ok(())
+}
+
+fn apply(state: &State, read: std::result::Result<Settings, String>, sender: Sender) {
+    let applied = read.and_then(|settings| {
         texts::use_language(&settings);
         state.apply(settings).map_err(|e| e.to_string())
     });
-    match applied {
-        Ok(()) => reply(state, inv, Tone::Good, "reload.done", &[]),
+    let (tone, key) = match applied {
+        Ok(()) => (Tone::Good, "reload.done"),
         Err(why) => {
             soulshale_plugin::error!("config.toml: {why}; the old settings stay");
-            reply(state, inv, Tone::Bad, "reload.failed", &[])
+            (Tone::Bad, "reload.failed")
         }
+    };
+    let settings = state.settings();
+    match sender {
+        Sender::Player(player) => texts::tell(&settings, player, tone, key, []),
+        _ => soulshale_plugin::info!("{}", texts::local(&settings, key, &[])),
     }
 }

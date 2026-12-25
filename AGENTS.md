@@ -37,7 +37,7 @@ examples.
 | `src/config.rs` | Typed settings with defaults and `config-version` |
 | `src/logic/` | Rules without server calls, fully testable; it uses nothing else of the plugin but the settings types |
 | `src/events/`, `src/commands/` | The connection to the game, one job per file |
-| `src/replant.rs` | Planting a crop again, or giving its seed back |
+| `src/replant.rs` | Planting a crop again with a seed from its drops or the inventory |
 | `src/table.rs` | Block states of the crops, resolved once |
 | `src/tool.rs` | The held item and the plugin's scythe |
 | `src/storage.rs` | What is saved with a player |
@@ -57,7 +57,9 @@ A new feature gets a file of its own. A new message goes into `lang/en_us.json` 
 - **Release your own locks before calling into the server.**
 - **No panics on input.** Return `Result`; check lengths and ranges.
 - **No dupes.** Take first, check that it worked, then give. One harvest per block at a time; every
-  replant plan is taken exactly once, and a seed kept from the drops is planted or dropped again.
+  replant plan is taken exactly once.
+- **Leave the drops alone.** Never `set_drops`: a later handler sees the original drops and would
+  undo what another plugin did. The seed is taken when the crop is planted.
 - **Protection first.** A harvest is a normal block break by the player; never set or remove the
   ripe crop directly.
 - **Hot paths stay cheap.** Block events only compare state numbers from `table.rs`.

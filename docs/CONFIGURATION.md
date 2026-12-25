@@ -1,7 +1,8 @@
 # Configuration
 
 `plugins/soulharvest/config.toml` is written at the first start. Run `/soulharvest reload` after a
-change; a file that cannot be read keeps the settings in use, and the log names the line.
+change; a file that cannot be read keeps the settings in use, and the log names the line. The log
+also warns about keys, colors, languages and ids that mean nothing.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -15,7 +16,7 @@ change; a file that cannot be read keeps the settings in use, and the log names 
 | `right-click-harvest.enabled` | `true` | Harvest by right click |
 | `right-click-harvest.require-tool` | `false` | Only with a tool in the main hand |
 | `auto-replant.enabled` | `true` | Plant again after a harvest or a break |
-| `auto-replant.require-seeds` | `true` | One seed per new crop, from the drops or else the inventory. `false`: free. Never asked in creative mode |
+| `auto-replant.require-seeds` | `true` | One seed per new crop, taken from the drops or else the inventory when it is planted. `false`: free. Never asked in creative mode |
 | `auto-replant.require-tool` | `false` | Replant only with a tool in the main hand |
 | `auto-replant.delay-ticks` | `1` | Ticks until the crop is planted (1 to 100) |
 
@@ -39,7 +40,7 @@ change; a file that cannot be read keeps the settings in use, and the log names 
 | `tools.custom-item.item` | `"minecraft:wooden_hoe"` | The item it is made of; take a hoe |
 | `tools.custom-item.model` | `""` | An item model of a resource pack |
 | `tools.custom-item.glint` | `true` | The enchantment glint |
-| `tools.custom-item.max-durability` | `2031` | `0` keeps the item's own |
+| `tools.custom-item.max-durability` | `2031` | `0` keeps the item's own; at most `2147483647` |
 | `tools.custom-item.command-cooldown-seconds` | `600` | Wait between two scythes of one player |
 
 ## Sounds, particles and colors

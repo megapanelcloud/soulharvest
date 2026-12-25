@@ -1,5 +1,5 @@
-//! Plants a crop again a few ticks after its break. Every plan ends here exactly once: the crop
-//! is planted, or the seed that was kept back from the drops is dropped after all.
+//! Plants a crop again a few ticks after its break. The seed is only taken then, from what the
+//! break dropped or else from the inventory, so a server that stops in between loses none.
 
 use std::sync::Arc;
 
@@ -33,13 +33,10 @@ fn run(state: &State, ctx: &Ctx<'_>, world: WorldHandle, pos: BlockPos, plan: u6
         return Ok(());
     };
     let settings = state.settings();
-    let planted = plant(state, ctx, &settings, world, pos, plan);
-    match planted {
-        Ok(true) => feedback::play(ctx, &settings, world, pos, plan.crop, Moment::Replant),
-        _ if plan.paid => give_back(state, ctx, world, pos, plan.crop)?,
-        _ => {}
+    if plant(state, ctx, &settings, world, pos, &plan)? {
+        feedback::play(ctx, &settings, world, pos, plan.crop, Moment::Replant);
     }
-    planted.map(drop)
+    Ok(())
 }
 
 /// Whether the crop is planted now.
@@ -49,7 +46,7 @@ fn plant(
     settings: &Settings,
     world: WorldHandle,
     pos: BlockPos,
-    plan: Plan<Young>,
+    plan: &Plan<Young>,
 ) -> Result<bool> {
     let table = state.table();
     let level = ctx.world(world);
@@ -79,26 +76,52 @@ fn plant(
             return Ok(false);
         }
     }
-    let pays = settings.auto_replant.require_seeds && !plan.paid && !creative;
+    let pays = settings.auto_replant.require_seeds && !creative;
     let Some(seed) = table.seed(young.crop) else {
         return Ok(false);
     };
-    if pays && !(here && take_seed(ctx, player, seed)?) {
+    let drops = plan.drops.as_deref().unwrap_or_default();
+    if pays && !(take_dropped(ctx, drops, seed)? || (here && take_seed(ctx, player, seed)?)) {
         if here && state.may_hint(player) {
             texts::hint(settings, player, "seeds.none");
         }
         return Ok(false);
     }
-    if !level.set_block(pos, young.state)? {
+    let planted = level.set_block(pos, young.state);
+    if !matches!(planted, Ok(true)) {
         if pays {
-            ctx.player(player).give(&ItemStack::new(seed, 1)?)?;
+            give_back(ctx, world, pos, young)?;
         }
-        return Ok(false);
+        return planted;
     }
     if wears {
         tool::wear(ctx, world, player, creative)?;
     }
     Ok(true)
+}
+
+/// Takes one plain seed from the items the break dropped, as far as they still lie there.
+fn take_dropped(ctx: &Ctx<'_>, drops: &[u128], seed: Key) -> Result<bool> {
+    let plain = ItemStack::new(seed, 1)?;
+    for &id in drops {
+        let item = ctx.entity(Uuid::from_u128(id));
+        // An item that was picked up, collected or merged away is gone.
+        let Ok(stack) = item.slot("contents") else {
+            continue;
+        };
+        if stack.is_empty() || !stack.same(&plain)? {
+            continue;
+        }
+        let left = stack.count()?.saturating_sub(1);
+        if left == 0 {
+            item.remove()?;
+        } else {
+            stack.set_count(left)?;
+            item.set_slot("contents", &stack)?;
+        }
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 /// Takes one plain seed from the inventory or the off hand.
@@ -119,17 +142,8 @@ fn take_seed(ctx: &Ctx<'_>, player: Uuid, seed: Key) -> Result<bool> {
     Ok(false)
 }
 
-/// Drops the seed that was kept back at the place it came from.
-fn give_back(
-    state: &State,
-    ctx: &Ctx<'_>,
-    world: WorldHandle,
-    pos: BlockPos,
-    young: Young,
-) -> Result<()> {
-    if state.table().seed(young.crop).is_none() {
-        return Ok(());
-    }
+/// Drops a seed that was taken for a crop the server did not set.
+fn give_back(ctx: &Ctx<'_>, world: WorldHandle, pos: BlockPos, young: Young) -> Result<()> {
     let nbt = format!(
         "{{Item:{{id:\"{}\",count:1}},PickupDelay:10s}}",
         young.crop.seed()

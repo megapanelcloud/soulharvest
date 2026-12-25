@@ -30,6 +30,7 @@ pub fn on_interact(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut InteractEvent<'_>)
     // While a harvest runs, further clicks do nothing: no second break, no block placed
     // where the crop was.
     if lock(&state.clicks).owner(at).is_some() {
+        state.click_taken(e.player());
         e.cancel();
         return Ok(());
     }
@@ -38,12 +39,21 @@ pub fn on_interact(state: &Arc<State>, ctx: &Ctx<'_>, e: &mut InteractEvent<'_>)
     if e.hand() != abi::hand::MAIN || !may_harvest(state, ctx, &settings, player, e)? {
         return Ok(());
     }
+    state.click_taken(player);
     let Some(ticket) = lock(&state.clicks).claim(at, player.to_u128()) else {
         e.cancel();
         return Ok(());
     };
     e.cancel();
     break_later(state, e.world(), at, ticket, player, e.pos())
+}
+
+/// After a click that was a harvest the client still asks to use the item in the air, which
+/// would throw the pearl or pour the bucket in that hand. That use is refused.
+pub fn swallow_use(state: &State, e: &mut InteractEvent<'_>) {
+    if e.action() == abi::events::interact::USE_ITEM && state.took_click(e.player()) {
+        e.cancel();
+    }
 }
 
 /// Lets the player break the crop. Not from within the click, where the server refuses that,

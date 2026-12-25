@@ -9,6 +9,13 @@ use soulshale_plugin::{Concurrent, Load, Priority, Result, event};
 use crate::SoulHarvest;
 
 pub fn register(load: &mut Load<SoulHarvest, Concurrent>) -> Result<()> {
+    // Early, so that other plugins see the item's use as refused.
+    load.on::<event::PlayerInteract>()
+        .priority(Priority::LOWEST)
+        .handle(|p, _, e| {
+            interact::swallow_use(&p.0, e);
+            Ok(())
+        })?;
     // Protection plugins decide first: what they cancelled is left alone.
     load.on::<event::PlayerInteract>()
         .priority(Priority::HIGHEST)
@@ -23,11 +30,21 @@ pub fn register(load: &mut Load<SoulHarvest, Concurrent>) -> Result<()> {
         .priority(Priority::MONITOR)
         .ignore_cancelled()
         .handle(|p, ctx, e| breaking::broken(&p.0, ctx, e))?;
-    // After plugins that change the drops, so the seed comes out of what really drops.
+    // Only reads: what is left of the drops is what a seed may come from.
     load.on::<event::BlockDrop>()
-        .priority(Priority::HIGHEST)
+        .priority(Priority::MONITOR)
         .ignore_cancelled()
-        .handle(|p, ctx, e| drops::keep_seed(&p.0, ctx, e))?;
+        .handle(|p, _, e| {
+            drops::remember(&p.0, e);
+            Ok(())
+        })?;
+    load.on::<event::EntityMerge>()
+        .priority(Priority::MONITOR)
+        .ignore_cancelled()
+        .handle(|p, _, e| {
+            drops::follow(&p.0, e);
+            Ok(())
+        })?;
     load.on::<event::PlayerJoin>().handle(|p, ctx, e| {
         p.0.saved(ctx, e.player())?;
         Ok(())

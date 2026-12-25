@@ -8,6 +8,7 @@ use soulshale_plugin::{BlockPos, BlockState, Key, Result, registry_entries};
 use crate::config::Settings;
 use crate::logic::crops::{Crop, Facing, Support, support_offset};
 use crate::logic::rules::same_id;
+use crate::texts;
 
 /// The crop to plant where a ripe one was broken.
 #[derive(Clone, Copy, Debug)]
@@ -114,6 +115,10 @@ impl Table {
 
 /// Says which ids of the settings the server does not know.
 fn check_names(settings: &Settings) {
+    for key in &settings.unknown_keys {
+        soulshale_plugin::warn!("config.toml: {key} is no setting of SoulHarvest");
+    }
+    texts::check(settings);
     let sounds = [&settings.sounds.harvest, &settings.sounds.replant];
     for name in sounds {
         check("minecraft:sound_event", name, "sounds");

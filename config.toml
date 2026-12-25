@@ -16,7 +16,7 @@ require-tool = false
 # Replanting after a right-click harvest or after breaking a ripe crop (not while sneaking).
 [auto-replant]
 enabled = true
-# The new crop costs one seed: it is kept back from the harvest, or else taken from the
+# The new crop costs one seed: it is taken from what the harvest dropped, or else from the
 # inventory. With false every replant is free.
 require-seeds = true
 require-tool = false

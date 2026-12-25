@@ -67,13 +67,14 @@ impl Clicks {
 }
 
 /// A crop to plant again.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan<T> {
     pub spot: Spot,
     pub player: u128,
     pub crop: T,
-    /// Whether one seed was kept back from the drops.
-    pub paid: bool,
+    /// The item entities its break dropped, and those they merged into; `None` until the
+    /// drops are known.
+    pub drops: Option<Vec<u128>>,
 }
 
 /// The crops that wait.
@@ -92,35 +93,41 @@ impl<T> Default for Plans<T> {
     }
 }
 
-impl<T: Copy> Plans<T> {
+impl<T> Plans<T> {
     pub fn add(&mut self, spot: Spot, player: u128, crop: T) -> u64 {
         self.next += 1;
         let plan = Plan {
             spot,
             player,
             crop,
-            paid: false,
+            drops: None,
         };
         self.waiting.insert(self.next, plan);
         self.next
     }
 
-    /// The newest unpaid plan for these drops.
-    pub fn unpaid(&self, spot: Spot, player: u128) -> Option<(u64, T)> {
-        self.waiting
-            .iter()
-            .filter(|(_, p)| !p.paid && p.spot == spot && p.player == player)
-            .max_by_key(|(id, _)| **id)
-            .map(|(id, p)| (*id, p.crop))
-    }
-
-    pub fn pay(&mut self, id: u64) {
-        if let Some(plan) = self.waiting.get_mut(&id) {
-            plan.paid = true;
+    /// Notes what the break of the newest plan of this player and block dropped.
+    pub fn dropped(&mut self, spot: Spot, player: u128, items: Vec<u128>) {
+        let newest = self
+            .waiting
+            .iter_mut()
+            .filter(|(_, p)| p.drops.is_none() && p.spot == spot && p.player == player)
+            .max_by_key(|(id, _)| **id);
+        if let Some((_, plan)) = newest {
+            plan.drops = Some(items);
         }
     }
 
-    /// Takes a plan out: whoever gets it plants or gives the seed back.
+    /// The item `from` merges into `into`.
+    pub fn merged(&mut self, from: u128, into: u128) {
+        for drops in self.waiting.values_mut().filter_map(|p| p.drops.as_mut()) {
+            if drops.contains(&from) && !drops.contains(&into) {
+                drops.push(into);
+            }
+        }
+    }
+
+    /// Takes a plan out, so it is carried out once.
     pub fn take(&mut self, id: u64) -> Option<Plan<T>> {
         self.waiting.remove(&id)
     }
@@ -163,14 +170,17 @@ mod tests {
     }
 
     #[test]
-    fn a_plan_is_paid_and_taken_once() {
+    fn a_plan_knows_its_own_drops_and_is_taken_once() {
         let mut plans = Plans::default();
         let id = plans.add(SPOT, 7, 'w');
-        assert_eq!(plans.unpaid(SPOT, 8), None);
-        assert_eq!(plans.unpaid(SPOT, 7), Some((id, 'w')));
-        plans.pay(id);
-        assert_eq!(plans.unpaid(SPOT, 7), None);
-        assert!(plans.take(id).unwrap().paid);
+        plans.dropped(SPOT, 8, vec![1]);
+        plans.dropped(SPOT, 7, vec![2]);
+        // A later break at the same block is not the crop's.
+        plans.dropped(SPOT, 7, vec![3]);
+        plans.merged(9, 4);
+        plans.merged(2, 5);
+        plans.merged(5, 6);
+        assert_eq!(plans.take(id).unwrap().drops, Some(vec![2, 5, 6]));
         assert_eq!(plans.take(id), None);
     }
 }
