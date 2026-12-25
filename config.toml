@@ -1,0 +1,88 @@
+# SoulHarvest. Change it, then run /soulharvest reload.
+config-version = 1
+
+# The language of the console and of players whose language is not shipped (en_us, de_de).
+language = "en_us"
+
+# The crops that can be harvested and replanted: wheat, carrots, potatoes, beetroots,
+# nether_wart, cocoa, pumpkin_stem, melon_stem.
+allowed-crops = ["wheat", "carrots", "potatoes", "beetroots", "nether_wart", "cocoa"]
+
+[right-click-harvest]
+enabled = true
+# Only with a tool of [tools] in the main hand.
+require-tool = false
+
+# Replanting after a right-click harvest or after breaking a ripe crop (not while sneaking).
+[auto-replant]
+enabled = true
+# The new crop costs one seed: it is kept back from the harvest, or else taken from the
+# inventory. With false every replant is free.
+require-seeds = true
+require-tool = false
+# Ticks until the crop is planted again (1 to 100).
+delay-ticks = 1
+
+# Used wherever "require-tool" or a durability switch is on.
+[tools]
+enabled-tools = [
+    "minecraft:wooden_hoe",
+    "minecraft:stone_hoe",
+    "minecraft:copper_hoe",
+    "minecraft:iron_hoe",
+    "minecraft:golden_hoe",
+    "minecraft:diamond_hoe",
+    "minecraft:netherite_hoe",
+]
+# When not empty, a tool also needs one of these item models ("namespace:id").
+required-item-models = []
+
+# Note: vanilla harvesting does not wear a tool down. These switches add that.
+[tools.durability]
+harvest-uses-durability = false
+replant-uses-durability = false
+# Stop before the tool breaks, while this much durability is left.
+prevent-tool-break = true
+minimum-durability = 10
+
+# A scythe of your own, given by /scythe-item. While enabled, only this item counts as a tool.
+[tools.custom-item]
+enabled = false
+# Names and lore take MiniMessage and placeholders.
+name = "<!italic><gold>Scythe"
+lore = ["<!italic><gray>Right-click ripe crops to harvest."]
+item = "minecraft:wooden_hoe"
+# Empty keeps the item's own model.
+model = ""
+glint = true
+# 0 keeps the item's own durability.
+max-durability = 2031
+command-cooldown-seconds = 600
+
+[sounds]
+enabled = true
+harvest = "minecraft:block.crop.break"
+replant = "minecraft:item.crop.plant"
+volume = 1.0
+pitch = 1.0
+
+# The particle "minecraft:block" shows pieces of the crop.
+[particles.harvest]
+enabled = true
+particle = "minecraft:block"
+count = 40
+spread = 0.25
+
+[particles.replant]
+enabled = true
+particle = "minecraft:happy_villager"
+count = 4
+spread = 0.25
+
+# Color names or #rrggbb.
+[colors]
+accent = "#8bd450"
+text = "gray"
+value = "white"
+good = "green"
+bad = "#ff6b6b"

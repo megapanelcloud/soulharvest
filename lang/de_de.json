@@ -1,0 +1,21 @@
+{
+  "soulharvest.help.title": "Rechtsklick auf eine reife Pflanze erntet sie. Sie wird gleich neu gepflanzt. Schleichend wird ohne Nachpflanzen geerntet.",
+  "soulharvest.help.toggle": "Ernten und Nachpflanzen an- oder ausschalten",
+  "soulharvest.help.item": "Eine Sense holen",
+  "soulharvest.help.reload": "Einstellungen neu laden",
+  "soulharvest.help.click": "Klicken, um den Befehl einzutippen",
+  "soulharvest.toggle.on": "Ernten und Nachpflanzen sind an.",
+  "soulharvest.toggle.off": "Ernten und Nachpflanzen sind aus.",
+  "soulharvest.reload.done": "Einstellungen neu geladen.",
+  "soulharvest.reload.failed": "config.toml ist nicht lesbar, die alten Einstellungen bleiben. Der Grund steht im Server-Log.",
+  "soulharvest.error.players_only": "Das können nur Spieler.",
+  "soulharvest.error.no_player": "So ein Spieler ist nicht online.",
+  "soulharvest.error.no_item": "Die Sense ist auf diesem Server nicht aktiviert.",
+  "soulharvest.error.cooldown": "Die nächste Sense gibt es in %s.",
+  "soulharvest.item.obtained": "Du hast eine Sense bekommen.",
+  "soulharvest.item.given": "Du hast %s eine Sense gegeben.",
+  "soulharvest.item.received": "%s hat dir eine Sense gegeben.",
+  "soulharvest.tool.needed": "Nimm ein Erntewerkzeug in die Haupthand",
+  "soulharvest.tool.worn": "Dein Werkzeug ist fast kaputt, repariere es zuerst",
+  "soulharvest.seeds.none": "Nicht nachgepflanzt: Du hast kein Saatgut mehr"
+}

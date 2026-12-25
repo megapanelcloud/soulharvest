@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulHarvest"
+description = "Right-click ripe crops to harvest them; they are replanted right away. A native port of Scythe."
+image = "docs/images/icon.png"
+category = "gameplay"

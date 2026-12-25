@@ -1,0 +1,21 @@
+{
+  "soulharvest.help.title": "Right-click a ripe crop to harvest it. It is planted again right away. Sneak to harvest without replanting.",
+  "soulharvest.help.toggle": "Turn harvesting and replanting on or off",
+  "soulharvest.help.item": "Get a scythe",
+  "soulharvest.help.reload": "Read the settings again",
+  "soulharvest.help.click": "Click to type this command",
+  "soulharvest.toggle.on": "Harvesting and replanting are on.",
+  "soulharvest.toggle.off": "Harvesting and replanting are off.",
+  "soulharvest.reload.done": "Settings reloaded.",
+  "soulharvest.reload.failed": "config.toml could not be read, the old settings stay. The server log says why.",
+  "soulharvest.error.players_only": "Only players can do that.",
+  "soulharvest.error.no_player": "No such player is online.",
+  "soulharvest.error.no_item": "The scythe is not enabled on this server.",
+  "soulharvest.error.cooldown": "You can take another scythe in %s.",
+  "soulharvest.item.obtained": "You got a scythe.",
+  "soulharvest.item.given": "You gave %s a scythe.",
+  "soulharvest.item.received": "%s gave you a scythe.",
+  "soulharvest.tool.needed": "Hold a harvesting tool in your main hand",
+  "soulharvest.tool.worn": "Your tool is almost broken, repair it first",
+  "soulharvest.seeds.none": "Not replanted: you have no seed left"
+}

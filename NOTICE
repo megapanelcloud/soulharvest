@@ -1,0 +1,26 @@
+SoulHarvest
+Copyright (c) 2026 the SoulHarvest authors
+Licensed under the MIT License (see LICENSE).
+
+Scythe
+------
+SoulHarvest is a port of Scythe (https://github.com/ADHDMC/Scythe) by Simplexity Development
+(RhythmicSystem and contributors), licensed under the MIT License: LICENSES/Scythe-MIT.txt.
+
+The behaviour and the choice of settings and permissions come from the Scythe source (commit
+42a2a27). The program itself is written anew in Rust. SoulHarvest is not an official version of
+Scythe; please report its problems to SoulHarvest, not to Scythe.
+
+Soulshale
+---------
+The compiled plugin contains the plugin SDK of Soulshale (the crates soulshale-plugin, soulshale-abi
+and soulshale-keys, https://github.com/hthoene/soulshale), unmodified:
+
+  Soulshale
+  Copyright 2026 Hannes Thöne
+  Licensed under the Apache License, Version 2.0: LICENSES/Apache-2.0.txt
+
+Minecraft
+---------
+Minecraft is a trademark of Mojang AB. SoulHarvest is not an official Minecraft product and is not
+approved by, associated with or endorsed by Mojang or Microsoft.
