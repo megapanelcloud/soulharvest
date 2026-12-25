@@ -89,6 +89,7 @@ that asks the server.
   Scythe the first one switched the right click off and left replanting on.
 - `soulharvest.reload` is for operators only.
 - One harvest per block at a time, and a right click places no block while it runs.
+- In adventure mode the right click never harvests, not even with a `can_break` tool.
 - Only the eight crops above can be listed; other ageable blocks did not work properly in Scythe.
 - Sounds and particles take Minecraft ids such as `minecraft:block.crop.break`.
 - Texts live in `lang/` in each player's language instead of `locale.yml`.
